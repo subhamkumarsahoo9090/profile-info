@@ -6,9 +6,11 @@ import { Skill } from '@/models/Skill';
 import { Certificate } from '@/models/Certificate';
 import { BlogPost } from '@/models/BlogPost';
 import { Profile } from '@/models/Profile';
-import { Resume } from '@/models/Resume';
+import { Resume, ClientResume } from '@/models/Resume';
 
-export { connectDB, Profile, Resume };
+import { User } from '@/models/User';
+
+export { connectDB, Profile, Resume, ClientResume, User };
 
 export const modelMap = {
 	projects: Project,

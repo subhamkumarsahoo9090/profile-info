@@ -48,8 +48,24 @@ const ResumeSchema = new Schema<ResumeData>(
 			},
 		],
 		achievements: [{ type: String }],
+		hobbies: { type: String, default: '' },
+		declaration: { type: String, default: '' },
 	},
 	{ timestamps: true }
 );
 
+// Drop a stale cached model from hot reload so newer fields are saved.
+if (models.Resume && !models.Resume.schema.path('declaration')) mongoose.deleteModel('Resume');
+
 export const Resume = models.Resume || model<ResumeData>('Resume', ResumeSchema);
+
+const ClientResumeSchema: Schema = ResumeSchema.clone();
+ClientResumeSchema.path('name', { type: String, default: '' });
+ClientResumeSchema.path('headline', { type: String, default: '' });
+ClientResumeSchema.path('owner', { type: String, default: '', index: true });
+
+// Drop a stale cached model from hot reload so the owner field is saved.
+if (models.ClientResume && !models.ClientResume.schema.path('declaration')) mongoose.deleteModel('ClientResume');
+
+export const ClientResume =
+	models.ClientResume || model<ResumeData & { owner?: string }>('ClientResume', ClientResumeSchema);

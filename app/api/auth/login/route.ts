@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminToken } from '@/lib/auth';
+import { createSessionToken } from '@/lib/auth';
+import { authenticateUser } from '@/lib/users';
 
 export async function POST(request: NextRequest) {
 	try {
@@ -7,14 +8,12 @@ export async function POST(request: NextRequest) {
 		const username = String(body.username || '').trim();
 		const password = String(body.password || '');
 
-		const adminUser = process.env.ADMIN_USERNAME || 'admin';
-		const adminPass = process.env.ADMIN_PASSWORD || '';
-
-		if (!username || !password || username !== adminUser || password !== adminPass) {
+		const user = username && password ? await authenticateUser(username, password) : null;
+		if (!user) {
 			return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
 		}
 
-		const token = await createAdminToken();
+		const token = await createSessionToken(user);
 		const response = NextResponse.json({ success: true, message: 'Logged in' });
 		response.cookies.set('admin_token', token, {
 			httpOnly: true,

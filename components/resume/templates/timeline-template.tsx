@@ -254,6 +254,26 @@ export function TimelineTemplate({ data }: { data: ResumeData }) {
 								))}
 							</section>
 						)}
+
+						{(
+							[
+								['Hobbies', data.hobbies],
+								['Declaration', data.declaration],
+							] as const
+						).map(
+							([title, text]) =>
+								text && (
+									<section key={title} style={{ marginTop: em(1.4) }}>
+										<Heading side="right">{title}</Heading>
+										<div style={{ color: MUTED }}>{text}</div>
+										{title === 'Declaration' && (
+											<div className="text-right font-bold" style={{ marginTop: em(0.8) }}>
+												{data.name}
+											</div>
+										)}
+									</section>
+								)
+						)}
 					</div>
 				</ScaleContext.Provider>
 			</div>

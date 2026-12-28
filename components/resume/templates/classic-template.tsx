@@ -49,7 +49,7 @@ export function ClassicTemplate({ data }: { data: ResumeData }) {
 								{exp.company} — {exp.title}
 							</p>
 							<p className="text-[10px] whitespace-nowrap shrink-0">
-								{exp.startDate} – {exp.endDate}
+								{[exp.startDate, exp.endDate].filter(Boolean).join(' – ')}
 							</p>
 						</div>
 						<ul className="mt-0.5 list-disc pl-4 space-y-0.5">
@@ -63,16 +63,20 @@ export function ClassicTemplate({ data }: { data: ResumeData }) {
 				))}
 			</div>
 
-			<SectionTitle>Selected Projects</SectionTitle>
-			<div className="space-y-0.5">
-				{data.projects.map((project) => (
-					<p key={project.name}>
-						<span className="font-semibold">{project.name}</span>
-						{' — '}
-						{project.description}
-					</p>
-				))}
-			</div>
+			{data.projects.length > 0 && (
+				<>
+					<SectionTitle>Selected Projects</SectionTitle>
+					<div className="space-y-0.5">
+						{data.projects.map((project) => (
+							<p key={project.name}>
+								<span className="font-semibold">{project.name}</span>
+								{' — '}
+								{project.description}
+							</p>
+						))}
+					</div>
+				</>
+			)}
 
 			<SectionTitle>Education</SectionTitle>
 			<div className="space-y-0.5">
@@ -82,7 +86,7 @@ export function ClassicTemplate({ data }: { data: ResumeData }) {
 							<span className="font-semibold">{edu.degree}</span> {edu.institution}
 						</p>
 						<p className="whitespace-nowrap">
-							{edu.startDate}–{edu.endDate} {edu.score}
+							{[edu.startDate, edu.endDate].filter(Boolean).join('–')} {edu.score}
 						</p>
 					</div>
 				))}
@@ -92,6 +96,21 @@ export function ClassicTemplate({ data }: { data: ResumeData }) {
 				<>
 					<SectionTitle>Achievements</SectionTitle>
 					<p>{data.achievements.map((a) => `• ${a}`).join('  ')}</p>
+				</>
+			)}
+
+			{data.hobbies && (
+				<>
+					<SectionTitle>Hobbies</SectionTitle>
+					<p>{data.hobbies}</p>
+				</>
+			)}
+
+			{data.declaration && (
+				<>
+					<SectionTitle>Declaration</SectionTitle>
+					<p>{data.declaration}</p>
+					<p className="mt-3 text-right font-semibold">{data.name}</p>
 				</>
 			)}
 		</div>

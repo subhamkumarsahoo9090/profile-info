@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { NextRequest } from 'next/server';
+import { findUserById, type PublicUser } from '@/lib/users';
 
 const COOKIE_NAME = 'admin_token';
 
@@ -10,20 +11,24 @@ function getSecret() {
 	return new TextEncoder().encode(secret);
 }
 
-export async function createAdminToken() {
-	return new SignJWT({ role: 'admin' })
+export async function createSessionToken(user: PublicUser) {
+	return new SignJWT({ role: user.role })
 		.setProtectedHeader({ alg: 'HS256' })
+		.setSubject(user.id)
 		.setIssuedAt()
 		.setExpirationTime('7d')
 		.sign(getSecret());
 }
 
-export async function verifyAdminToken(token: string) {
+// Loads the current user from storage so deleted accounts lose access immediately.
+export async function getSessionUser(request?: NextRequest): Promise<PublicUser | null> {
+	const token = request?.cookies.get(COOKIE_NAME)?.value || (await cookies()).get(COOKIE_NAME)?.value;
+	if (!token) return null;
 	try {
 		const { payload } = await jwtVerify(token, getSecret());
-		return payload.role === 'admin';
+		return payload.sub ? await findUserById(payload.sub) : null;
 	} catch {
-		return false;
+		return null;
 	}
 }
 
@@ -43,20 +48,6 @@ export async function clearAdminCookie() {
 	cookieStore.delete(COOKIE_NAME);
 }
 
-export async function isAdminAuthenticated() {
-	const cookieStore = await cookies();
-	const token = cookieStore.get(COOKIE_NAME)?.value;
-	if (!token) return false;
-	return verifyAdminToken(token);
-}
-
 export async function requireAdmin(request?: NextRequest) {
-	const token =
-		request?.cookies.get(COOKIE_NAME)?.value ||
-		(await cookies()).get(COOKIE_NAME)?.value;
-
-	if (!token || !(await verifyAdminToken(token))) {
-		return false;
-	}
-	return true;
+	return (await getSessionUser(request))?.role === 'admin';
 }

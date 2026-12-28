@@ -9,6 +9,8 @@ import {
 	saveLocalProfile,
 	saveLocalResume,
 	updateLocal,
+	readLocalClientResumes,
+	writeLocalClientResumes,
 } from '@/lib/local-store';
 import {
 	seedProfile,
@@ -19,7 +21,8 @@ import {
 	seedCertificates,
 	seedBlogPosts,
 } from '@/lib/seed-data';
-import { defaultResume } from '@/lib/resume-defaults';
+import { blankResume, defaultResume } from '@/lib/resume-defaults';
+import type { ResumeData } from '@/types/resume';
 
 export type Collection = 'projects' | 'experiences' | 'education' | 'skills' | 'certificates' | 'blogs';
 
@@ -245,6 +248,97 @@ export async function saveResume(body: Record<string, unknown>) {
 		}
 	}
 	return saveLocalResume(body);
+}
+
+const isObjectId = (id: string) => /^[a-f\d]{24}$/i.test(id);
+const clientResumeFields = Object.keys(blankResume) as (keyof ResumeData)[];
+
+function pickResume(body: Record<string, unknown>) {
+	const picked: Record<string, unknown> = {};
+	for (const key of clientResumeFields) {
+		if (body[key] !== undefined) picked[key] = body[key];
+	}
+	return picked;
+}
+
+export async function requireMongoOrLocal() {
+	const mongo = await getMongo();
+	if (mongo) return mongo;
+	// Don't silently split private data into local files while MongoDB is configured but unreachable.
+	if (process.env.MONGODB_URI?.trim()) throw new Error('Database unavailable');
+	return null;
+}
+
+async function clientResumeModel() {
+	return (await requireMongoOrLocal())?.ClientResume ?? null;
+}
+
+type ResumeOwner = { id: string; role: 'admin' | 'user' };
+
+// Admins can manage every client resume; other users only their own.
+const ownerScope = (user: ResumeOwner) => (user.role === 'admin' ? {} : { owner: user.id });
+const canAccess = (item: Record<string, unknown>, user: ResumeOwner) =>
+	user.role === 'admin' || item.owner === user.id;
+
+export async function listClientResumes(user: ResumeOwner) {
+	const Model = await clientResumeModel();
+	if (Model) {
+		return Model.find(ownerScope(user))
+			.select('name headline email template updatedAt')
+			.sort({ updatedAt: -1 })
+			.lean();
+	}
+	const list = await readLocalClientResumes();
+	return list
+		.filter((item) => canAccess(item, user))
+		.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+}
+
+export async function getClientResume(user: ResumeOwner, id: string) {
+	const Model = await clientResumeModel();
+	if (Model) return isObjectId(id) ? Model.findOne({ _id: id, ...ownerScope(user) }).lean() : null;
+	return (await readLocalClientResumes()).find((item) => item._id === id && canAccess(item, user)) ?? null;
+}
+
+export async function createClientResume(user: ResumeOwner, body: Record<string, unknown>) {
+	const data = { ...blankResume, ...pickResume(body), owner: user.id };
+	const Model = await clientResumeModel();
+	if (Model) return (await Model.create(data)).toObject();
+	const list = await readLocalClientResumes();
+	const created = { ...data, _id: `client_${Date.now()}`, updatedAt: new Date().toISOString() };
+	await writeLocalClientResumes([...list, created]);
+	return created;
+}
+
+export async function updateClientResume(user: ResumeOwner, id: string, body: Record<string, unknown>) {
+	const data = pickResume(body);
+	const Model = await clientResumeModel();
+	if (Model) {
+		if (!isObjectId(id)) return null;
+		return Model.findOneAndUpdate({ _id: id, ...ownerScope(user) }, data, {
+			new: true,
+			runValidators: true,
+		}).lean();
+	}
+	const list = await readLocalClientResumes();
+	const index = list.findIndex((item) => item._id === id && canAccess(item, user));
+	if (index === -1) return null;
+	list[index] = { ...list[index], ...data, _id: id, updatedAt: new Date().toISOString() };
+	await writeLocalClientResumes(list);
+	return list[index];
+}
+
+export async function deleteClientResume(user: ResumeOwner, id: string) {
+	const Model = await clientResumeModel();
+	if (Model) {
+		if (!isObjectId(id)) return false;
+		return Boolean(await Model.findOneAndDelete({ _id: id, ...ownerScope(user) }));
+	}
+	const list = await readLocalClientResumes();
+	const next = list.filter((item) => !(item._id === id && canAccess(item, user)));
+	if (next.length === list.length) return false;
+	await writeLocalClientResumes(next);
+	return true;
 }
 
 export async function reseedAll() {

@@ -8,6 +8,8 @@ import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { ImageUploadField } from '@/components/admin/image-upload-field';
+import { ClientResumes } from '@/components/admin/client-resumes';
+import { UsersTable } from '@/components/admin/users-table';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -143,6 +145,7 @@ function fromItem(section: string, item: AnyItem): AnyItem {
 export default function AdminDashboardPage() {
 	const router = useRouter();
 	const [ready, setReady] = useState(false);
+	const [isAdmin, setIsAdmin] = useState(false);
 	const [active, setActive] = useState<string>('projects');
 	const [items, setItems] = useState<Record<string, AnyItem[]>>({});
 	const [profile, setProfile] = useState<AnyItem>({});
@@ -157,6 +160,8 @@ export default function AdminDashboardPage() {
 	);
 
 	useEffect(() => {
+		const tab = new URLSearchParams(window.location.search).get('tab');
+		if (tab === 'client-resumes') setActive(tab);
 		fetch('/api/auth/me')
 			.then((res) => res.json())
 			.then((data) => {
@@ -164,8 +169,11 @@ export default function AdminDashboardPage() {
 					router.replace('/admin');
 					return;
 				}
+				const admin = data.user?.role === 'admin';
+				setIsAdmin(admin);
+				if (!admin) setActive('client-resumes');
 				setReady(true);
-				loadAll();
+				if (admin) loadAll();
 			});
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [router]);
@@ -305,22 +313,26 @@ export default function AdminDashboardPage() {
 				<div className="container mx-auto px-4 h-16 flex items-center justify-between">
 					<div>
 						<p className="text-xs uppercase tracking-[0.2em] text-sky-300">subham.dev</p>
-						<h1 className="text-lg font-semibold">Admin Dashboard</h1>
+						<h1 className="text-lg font-semibold">{isAdmin ? 'Admin Dashboard' : 'Dashboard'}</h1>
 					</div>
 					<div className="flex items-center gap-2">
-						<Button size="sm" asChild>
-							<Link href="/admin/resume">
-								<FileText className="h-4 w-4 mr-2" />
-								Resume Builder
-							</Link>
-						</Button>
-						<Button variant="outline" size="sm" onClick={loadAll}>
-							<RefreshCw className="h-4 w-4 mr-2" />
-							Refresh
-						</Button>
-						<Button variant="outline" size="sm" onClick={reseed}>
-							Reset Seed
-						</Button>
+						{isAdmin && (
+							<>
+								<Button size="sm" asChild>
+									<Link href="/admin/resume">
+										<FileText className="h-4 w-4 mr-2" />
+										Resume Builder
+									</Link>
+								</Button>
+								<Button variant="outline" size="sm" onClick={loadAll}>
+									<RefreshCw className="h-4 w-4 mr-2" />
+									Refresh
+								</Button>
+								<Button variant="outline" size="sm" onClick={reseed}>
+									Reset Seed
+								</Button>
+							</>
+						)}
 						<Button variant="outline" size="sm" asChild>
 							<Link href="/">View Site</Link>
 						</Button>
@@ -335,14 +347,31 @@ export default function AdminDashboardPage() {
 			<main className="container mx-auto px-4 py-8">
 				<Tabs value={active} onValueChange={setActive}>
 					<TabsList className="flex flex-wrap h-auto gap-1 bg-white/5 p-1">
-						<TabsTrigger value="profile">Profile</TabsTrigger>
-						{SECTIONS.map((section) => (
-							<TabsTrigger key={section.key} value={section.key}>
-								{section.label}
-							</TabsTrigger>
-						))}
+						{isAdmin && (
+							<>
+								<TabsTrigger value="profile">Profile</TabsTrigger>
+								{SECTIONS.map((section) => (
+									<TabsTrigger key={section.key} value={section.key}>
+										{section.label}
+									</TabsTrigger>
+								))}
+							</>
+						)}
+						<TabsTrigger value="client-resumes">Client Resumes</TabsTrigger>
+						{isAdmin && <TabsTrigger value="users">Users</TabsTrigger>}
 					</TabsList>
 
+					<TabsContent value="client-resumes" className="mt-6">
+						<ClientResumes />
+					</TabsContent>
+
+					{isAdmin && (
+						<TabsContent value="users" className="mt-6">
+							<UsersTable />
+						</TabsContent>
+					)}
+
+					{isAdmin && (
 					<TabsContent value="profile" className="mt-6">
 						<Card className="bg-white/5 border-white/10 text-white">
 							<CardHeader>
@@ -445,8 +474,9 @@ export default function AdminDashboardPage() {
 							</CardContent>
 						</Card>
 					</TabsContent>
+					)}
 
-					{SECTIONS.map((section) => (
+					{isAdmin && SECTIONS.map((section) => (
 						<TabsContent key={section.key} value={section.key} className="mt-6">
 							<div className="flex items-center justify-between mb-4">
 								<h2 className="text-xl font-semibold">{section.label}</h2>

@@ -43,4 +43,6 @@ export type ResumeData = {
 	projects: ResumeProject[];
 	education: ResumeEducation[];
 	achievements: string[];
+	hobbies?: string;
+	declaration?: string;
 };

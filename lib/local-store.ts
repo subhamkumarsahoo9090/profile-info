@@ -149,6 +149,23 @@ export async function deleteLocal(
 	return (store[collection]?.length || 0) < before;
 }
 
+// Kept in its own file so resetting the portfolio seed data never removes client resumes.
+const CLIENT_RESUMES_FILE = path.join(DATA_DIR, 'client-resumes.json');
+
+export async function readLocalClientResumes(): Promise<Record<string, unknown>[]> {
+	try {
+		return JSON.parse(await fs.readFile(CLIENT_RESUMES_FILE, 'utf8'));
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+		throw error;
+	}
+}
+
+export async function writeLocalClientResumes(list: Record<string, unknown>[]) {
+	await fs.mkdir(DATA_DIR, { recursive: true });
+	await fs.writeFile(CLIENT_RESUMES_FILE, JSON.stringify(list, null, 2), 'utf8');
+}
+
 export async function resetLocalStore() {
 	await fs.mkdir(DATA_DIR, { recursive: true });
 	const store = defaultStore();

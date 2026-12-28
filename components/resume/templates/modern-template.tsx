@@ -50,7 +50,7 @@ export function ModernTemplate({ data }: { data: ResumeData }) {
 								<p className="font-semibold text-[10.5px]">{edu.degree}</p>
 								<p className="text-[9.5px] text-slate-300">{edu.institution}</p>
 								<p className="text-[9px] text-slate-400 mt-0.5">
-									{edu.startDate}–{edu.endDate} · {edu.score}
+									{[[edu.startDate, edu.endDate].filter(Boolean).join('–'), edu.score].filter(Boolean).join(' · ')}
 								</p>
 							</div>
 						))}
@@ -79,7 +79,7 @@ export function ModernTemplate({ data }: { data: ResumeData }) {
 										<p className="text-[10.5px] text-sky-700 font-medium">{exp.company}</p>
 									</div>
 									<p className="text-[9.5px] text-neutral-500 whitespace-nowrap">
-										{exp.startDate} – {exp.endDate}
+										{[exp.startDate, exp.endDate].filter(Boolean).join(' – ')}
 									</p>
 								</div>
 								<ul className="mt-1 list-disc pl-4 space-y-0.5 text-neutral-700">
@@ -94,19 +94,21 @@ export function ModernTemplate({ data }: { data: ResumeData }) {
 					</div>
 				</section>
 
-				<section className="mt-4">
-					<h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#0f172a] border-b-2 border-sky-500 pb-1 mb-2">
-						Projects
-					</h2>
-					<div className="space-y-1.5">
-						{data.projects.map((project) => (
-							<p key={project.name} className="leading-snug">
-								<span className="font-semibold text-[#0f172a]">{project.name}</span>
-								<span className="text-neutral-600"> — {project.description}</span>
-							</p>
-						))}
-					</div>
-				</section>
+				{data.projects.length > 0 && (
+					<section className="mt-4">
+						<h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#0f172a] border-b-2 border-sky-500 pb-1 mb-2">
+							Projects
+						</h2>
+						<div className="space-y-1.5">
+							{data.projects.map((project) => (
+								<p key={project.name} className="leading-snug">
+									<span className="font-semibold text-[#0f172a]">{project.name}</span>
+									<span className="text-neutral-600"> — {project.description}</span>
+								</p>
+							))}
+						</div>
+					</section>
+				)}
 
 				{data.achievements.length > 0 && (
 					<section className="mt-4">
@@ -119,6 +121,24 @@ export function ModernTemplate({ data }: { data: ResumeData }) {
 							))}
 						</ul>
 					</section>
+				)}
+
+				{(
+					[
+						['Hobbies', data.hobbies],
+						['Declaration', data.declaration],
+					] as const
+				).map(
+					([title, text]) =>
+						text && (
+							<section key={title} className="mt-4">
+								<h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#0f172a] border-b-2 border-sky-500 pb-1 mb-2">
+									{title}
+								</h2>
+								<p className="text-neutral-700">{text}</p>
+								{title === 'Declaration' && <p className="mt-2 text-right font-semibold">{data.name}</p>}
+							</section>
+						)
 				)}
 			</main>
 		</div>

@@ -56,7 +56,7 @@ export function ExecutiveTemplate({ data }: { data: ResumeData }) {
 									<p className="text-[10.5px] text-amber-800 font-medium">{exp.company}</p>
 								</div>
 								<p className="text-[9.5px] italic text-neutral-500 whitespace-nowrap">
-									{exp.startDate} – {exp.endDate}
+									{[exp.startDate, exp.endDate].filter(Boolean).join(' – ')}
 								</p>
 							</div>
 							<ul className="mt-1 space-y-0.5">
@@ -71,20 +71,22 @@ export function ExecutiveTemplate({ data }: { data: ResumeData }) {
 					))}
 				</div>
 
-				<div className="grid grid-cols-2 gap-5 mt-1">
-					<div>
-						<SectionLabel>Selected Projects</SectionLabel>
-						<div className="space-y-1.5">
-							{data.projects.map((project) => (
-								<div key={project.name}>
-									<p className="font-semibold text-[#0c1222]">{project.name}</p>
-									<p className="text-[9.5px] text-neutral-600 leading-snug">
-										{project.description}
-									</p>
-								</div>
-							))}
+				<div className={`grid ${data.projects.length > 0 ? 'grid-cols-2' : 'grid-cols-1'} gap-5 mt-1`}>
+					{data.projects.length > 0 && (
+						<div>
+							<SectionLabel>Selected Projects</SectionLabel>
+							<div className="space-y-1.5">
+								{data.projects.map((project) => (
+									<div key={project.name}>
+										<p className="font-semibold text-[#0c1222]">{project.name}</p>
+										<p className="text-[9.5px] text-neutral-600 leading-snug">
+											{project.description}
+										</p>
+									</div>
+								))}
+							</div>
 						</div>
-					</div>
+					)}
 					<div>
 						<SectionLabel>Education</SectionLabel>
 						<div className="space-y-2">
@@ -94,7 +96,7 @@ export function ExecutiveTemplate({ data }: { data: ResumeData }) {
 										{edu.degree} · {edu.institution}
 									</p>
 									<p className="text-[9.5px] text-neutral-500">
-										{edu.startDate}–{edu.endDate} · {edu.score}
+										{[[edu.startDate, edu.endDate].filter(Boolean).join('–'), edu.score].filter(Boolean).join(' · ')}
 									</p>
 								</div>
 							))}
@@ -115,6 +117,20 @@ export function ExecutiveTemplate({ data }: { data: ResumeData }) {
 						)}
 					</div>
 				</div>
+
+				{data.hobbies && (
+					<div>
+						<SectionLabel>Hobbies</SectionLabel>
+						<p className="text-neutral-700">{data.hobbies}</p>
+					</div>
+				)}
+				{data.declaration && (
+					<div>
+						<SectionLabel>Declaration</SectionLabel>
+						<p className="text-neutral-700">{data.declaration}</p>
+						<p className="mt-2 text-right font-semibold">{data.name}</p>
+					</div>
+				)}
 			</div>
 		</div>
 	);

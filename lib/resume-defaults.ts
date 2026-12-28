@@ -1,5 +1,24 @@
 import type { ResumeData } from '@/types/resume';
 
+export const blankResume: ResumeData = {
+	template: 'classic',
+	name: '',
+	headline: '',
+	location: '',
+	phone: '',
+	email: '',
+	website: '',
+	photo: '',
+	summary: '',
+	skillGroups: [],
+	experiences: [],
+	projects: [],
+	education: [],
+	achievements: [],
+	hobbies: '',
+	declaration: '',
+};
+
 export const defaultResume: ResumeData = {
 	template: 'classic',
 	name: 'Subham Kumar Sahoo',

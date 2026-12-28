@@ -39,7 +39,7 @@ export default function AdminLoginPage() {
 				toast.error(data.error || 'Login failed');
 				return;
 			}
-			toast.success('Welcome Admin');
+			toast.success('Welcome back');
 			router.push('/admin/dashboard');
 		} catch {
 			toast.error('Unable to login');
@@ -75,14 +75,15 @@ export default function AdminLoginPage() {
 
 					<form onSubmit={handleSubmit} className="space-y-5">
 						<div className="space-y-2">
-							<Label htmlFor="username">Username</Label>
+							<Label htmlFor="username">Email</Label>
 							<div className="relative">
 								<User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
 								<Input
 									id="username"
 									value={username}
 									onChange={(e) => setUsername(e.target.value)}
-									placeholder="admin"
+									type="email"
+									placeholder="you@example.com"
 									className="pl-10 bg-black/30 border-white/10"
 									required
 									autoComplete="username"

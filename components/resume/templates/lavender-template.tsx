@@ -164,6 +164,26 @@ export function LavenderTemplate({ data }: { data: ResumeData }) {
 										))}
 									</section>
 								)}
+
+								{(
+									[
+										['Hobbies', data.hobbies],
+										['Declaration', data.declaration],
+									] as const
+								).map(
+									([title, text]) =>
+										text && (
+											<section key={title} style={{ marginTop: em(1.6) }}>
+												<Heading>{title}</Heading>
+												<div>{text}</div>
+												{title === 'Declaration' && (
+													<div className="text-right font-bold" style={{ marginTop: em(0.8) }}>
+														{data.name}
+													</div>
+												)}
+											</section>
+										)
+								)}
 							</div>
 
 							<div className="min-w-0 flex-1">
