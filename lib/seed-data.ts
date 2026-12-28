@@ -15,8 +15,9 @@ export const seedProfile = {
 	website: 'https://subham.us.cc',
 	image: 'https://images.pexels.com/photos/3861958/pexels-photo-3861958.jpeg',
 	links: {
-		github: 'https://github.com/',
-		linkedin: 'https://linkedin.com/in/',
+		github: 'https://github.com/SubhamSahoo9777',
+		linkedin: 'https://www.linkedin.com/in/subham-kumar-sahoo-48a649198/',
+		naukri: 'https://www.naukri.com/mnjuser/profile?id=&altresid',
 		twitter: 'https://twitter.com/',
 		facebook: 'https://facebook.com/',
 		instagram: 'https://instagram.com/',

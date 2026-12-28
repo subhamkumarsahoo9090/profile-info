@@ -1,8 +1,9 @@
-export type ResumeTemplateId = 'classic' | 'modern' | 'executive';
+export type ResumeTemplateId = 'classic' | 'creative' | 'timeline' | 'minimal' | 'lavender' | 'lilac' | 'modern' | 'executive';
 
 export type ResumeSkillGroup = {
 	category: string;
 	items: string;
+	level?: number;
 };
 
 export type ResumeExperience = {
@@ -35,6 +36,7 @@ export type ResumeData = {
 	phone: string;
 	email: string;
 	website: string;
+	photo?: string;
 	summary: string;
 	skillGroups: ResumeSkillGroup[];
 	experiences: ResumeExperience[];

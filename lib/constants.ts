@@ -8,31 +8,7 @@ import {
 	seedBlogPosts,
 } from '@/lib/seed-data';
 
-export const siteConfig = {
-	name: 'subham.dev',
-	description: seedProfile.summary,
-	mainNav: [
-		{ title: 'Home', href: '/' },
-		{ title: 'About', href: '/about' },
-		{ title: 'Education', href: '/education' },
-		{ title: 'Skills', href: '/skills' },
-		{ title: 'Experience', href: '/experience' },
-		{ title: 'Projects', href: '/projects' },
-		{ title: 'Certificates', href: '/certificates' },
-		{ title: 'Blog', href: '/blog' },
-		{ title: 'Contact', href: '/contact' },
-	],
-	links: {
-		github: seedProfile.links.github || '#',
-		linkedin: seedProfile.links.linkedin || '#',
-		twitter: seedProfile.links.twitter || '#',
-		facebook: seedProfile.links.facebook || '#',
-		instagram: seedProfile.links.instagram || '#',
-		whatsapp: seedProfile.links.whatsapp || '#',
-		email: `mailto:${seedProfile.email}`,
-		phone: `tel:${seedProfile.phone.replace(/\s/g, '')}`,
-	},
-};
+export { siteConfig } from '@/lib/site-config';
 
 export type Experience = {
 	_id?: string;
@@ -52,7 +28,7 @@ export type Project = {
 	_id?: string;
 	title: string;
 	description: string;
-	image: string;
+	image?: string;
 	tags: string[];
 	link?: string;
 	repo?: string;

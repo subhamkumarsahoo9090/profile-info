@@ -16,6 +16,7 @@ export interface IProfile {
 	links: {
 		github?: string;
 		linkedin?: string;
+		naukri?: string;
 		twitter?: string;
 		facebook?: string;
 		instagram?: string;
@@ -40,6 +41,7 @@ const ProfileSchema = new Schema<IProfile>(
 		links: {
 			github: String,
 			linkedin: String,
+			naukri: String,
 			twitter: String,
 			facebook: String,
 			instagram: String,
@@ -49,5 +51,8 @@ const ProfileSchema = new Schema<IProfile>(
 	},
 	{ timestamps: true }
 );
+
+// Drop a stale cached model from hot reload so the naukri link is saved.
+if (models.Profile && !models.Profile.schema.path('links.naukri')) mongoose.deleteModel('Profile');
 
 export const Profile = models.Profile || model<IProfile>('Profile', ProfileSchema);

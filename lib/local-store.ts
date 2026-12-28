@@ -45,28 +45,27 @@ function defaultStore(): StoreShape {
 	};
 }
 
-async function ensureFile() {
-	await fs.mkdir(DATA_DIR, { recursive: true });
-	try {
-		await fs.access(DATA_FILE);
-	} catch {
-		await fs.writeFile(DATA_FILE, JSON.stringify(defaultStore(), null, 2), 'utf8');
-	}
-}
-
 export async function readStore(): Promise<StoreShape> {
-	await ensureFile();
-	const raw = await fs.readFile(DATA_FILE, 'utf8');
+	let raw: string;
+	try {
+		raw = await fs.readFile(DATA_FILE, 'utf8');
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+		const store = defaultStore();
+		// Read-only filesystems (e.g. serverless) can still serve the defaults.
+		await writeStore(store).catch(() => undefined);
+		return store;
+	}
 	const parsed = JSON.parse(raw) as StoreShape;
 	if (!parsed.resume) {
 		parsed.resume = { ...defaultResume, _id: 'resume_1' };
-		await writeStore(parsed);
+		await writeStore(parsed).catch(() => undefined);
 	}
 	return parsed;
 }
 
 export async function writeStore(store: StoreShape) {
-	await ensureFile();
+	await fs.mkdir(DATA_DIR, { recursive: true });
 	await fs.writeFile(DATA_FILE, JSON.stringify(store, null, 2), 'utf8');
 }
 

@@ -7,6 +7,7 @@ import { FileText, LogOut, Plus, Pencil, Trash2, RefreshCw, Save } from 'lucide-
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { ImageUploadField } from '@/components/admin/image-upload-field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -42,7 +43,6 @@ const emptyForms: Record<string, AnyItem> = {
 	projects: {
 		title: '',
 		description: '',
-		image: '',
 		tags: '',
 		link: '',
 		repo: '',
@@ -172,21 +172,26 @@ export default function AdminDashboardPage() {
 
 	async function loadAll() {
 		try {
-			const results = await Promise.all(
-				SECTIONS.map(async (section) => {
-					const res = await fetch(section.endpoint, { cache: 'no-store' });
-					const data = await res.json();
-					return [section.key, Array.isArray(data) ? data : []] as const;
-				})
-			);
+			const [results, profileData] = await Promise.all([
+				Promise.all(
+					SECTIONS.map(async (section) => {
+						const res = await fetch(section.endpoint, { cache: 'no-store' });
+						const data = await res.json();
+						return [section.key, Array.isArray(data) ? data : []] as const;
+					})
+				),
+				fetch('/api/profile', { cache: 'no-store' }).then((res) => res.json()),
+			]);
 			setItems(Object.fromEntries(results));
-
-			const profileRes = await fetch('/api/profile', { cache: 'no-store' });
-			const profileData = await profileRes.json();
 			setProfile(profileData || {});
 		} catch {
 			toast.error('Failed to load admin data');
 		}
+	}
+
+	async function reloadAfterChange() {
+		router.refresh();
+		await loadAll();
 	}
 
 	function openCreate(sectionKey = active) {
@@ -220,7 +225,7 @@ export default function AdminDashboardPage() {
 			}
 			toast.success(editing ? 'Updated' : 'Created');
 			setOpen(false);
-			await loadAll();
+			await reloadAfterChange();
 		} catch (err) {
 			toast.error(err instanceof Error ? err.message : 'Save failed');
 		} finally {
@@ -238,7 +243,7 @@ export default function AdminDashboardPage() {
 			return;
 		}
 		toast.success('Deleted');
-		await loadAll();
+		await reloadAfterChange();
 	}
 
 	async function saveProfile() {
@@ -260,7 +265,7 @@ export default function AdminDashboardPage() {
 			});
 			if (!res.ok) throw new Error('Profile save failed');
 			toast.success('Profile updated');
-			await loadAll();
+			await reloadAfterChange();
 		} catch {
 			toast.error('Profile save failed');
 		} finally {
@@ -281,7 +286,7 @@ export default function AdminDashboardPage() {
 			return;
 		}
 		toast.success('Database re-seeded');
-		await loadAll();
+		await reloadAfterChange();
 	}
 
 	if (!ready) {
@@ -344,6 +349,11 @@ export default function AdminDashboardPage() {
 								<CardTitle>Profile / Hero Content</CardTitle>
 							</CardHeader>
 							<CardContent className="grid gap-4 md:grid-cols-2">
+								<ImageUploadField
+									label="Profile Image"
+									value={profile.image || ''}
+									onChange={(image) => setProfile((p) => ({ ...p, image }))}
+								/>
 								{[
 									['name', 'Name'],
 									['headline', 'Headline'],
@@ -352,7 +362,6 @@ export default function AdminDashboardPage() {
 									['email', 'Email'],
 									['phone', 'Phone'],
 									['website', 'Website'],
-									['image', 'Image URL'],
 								].map(([key, label]) => (
 									<div key={key} className="space-y-2">
 										<Label>{label}</Label>
@@ -360,6 +369,26 @@ export default function AdminDashboardPage() {
 											value={profile[key] || ''}
 											onChange={(e) =>
 												setProfile((p) => ({ ...p, [key]: e.target.value }))
+											}
+											className="bg-black/30 border-white/10"
+										/>
+									</div>
+								))}
+								{[
+									['naukri', 'Naukri Link', 'https://www.naukri.com/'],
+									['linkedin', 'LinkedIn Link', 'https://linkedin.com/in/'],
+									['github', 'GitHub Link', 'https://github.com/'],
+								].map(([key, label, placeholder]) => (
+									<div key={key} className="space-y-2">
+										<Label>{label}</Label>
+										<Input
+											value={profile.links?.[key] || ''}
+											placeholder={placeholder}
+											onChange={(e) =>
+												setProfile((p) => ({
+													...p,
+													links: { ...p.links, [key]: e.target.value },
+												}))
 											}
 											className="bg-black/30 border-white/10"
 										/>
@@ -490,9 +519,11 @@ export default function AdminDashboardPage() {
 							<>
 								<Field label="Title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} />
 								<Field label="Description" textarea value={form.description} onChange={(v) => setForm({ ...form, description: v })} />
-								<Field label="Image URL" value={form.image} onChange={(v) => setForm({ ...form, image: v })} />
 								<Field label="Tags (comma separated)" value={form.tags} onChange={(v) => setForm({ ...form, tags: v })} />
 								<Field label="Live Link" value={form.link} onChange={(v) => setForm({ ...form, link: v })} />
+								<p className="-mt-1 text-xs text-slate-400">
+									The website&apos;s homepage preview is shown automatically from the Live Link.
+								</p>
 								<Field label="Repo Link" value={form.repo} onChange={(v) => setForm({ ...form, repo: v })} />
 								<Field label="Order" value={String(form.order ?? 0)} onChange={(v) => setForm({ ...form, order: v })} />
 								<label className="flex items-center gap-2 text-sm">

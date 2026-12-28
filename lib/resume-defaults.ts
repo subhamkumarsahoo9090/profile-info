@@ -104,11 +104,43 @@ export const TEMPLATE_OPTIONS: {
 	id: ResumeData['template'];
 	label: string;
 	description: string;
+	badge?: string;
 }[] = [
 	{
 		id: 'classic',
 		label: 'Classic ATS',
 		description: 'Clean single-column layout matching your PDF resume.',
+		badge: 'Primary',
+	},
+	{
+		id: 'creative',
+		label: 'Creative Yellow',
+		description: 'Bold yellow header with a round photo and a curved dark body.',
+		badge: 'Secondary',
+	},
+	{
+		id: 'timeline',
+		label: 'Teal Timeline',
+		description: 'Elegant two-column layout with a teal header and a center timeline.',
+		badge: 'Third',
+	},
+	{
+		id: 'minimal',
+		label: 'Clean Sidebar',
+		description: 'Light sidebar with a square photo, blue accents and typewriter titles.',
+		badge: 'Fourth',
+	},
+	{
+		id: 'lavender',
+		label: 'Lavender Pro',
+		description: 'Soft purple accents with a full-width profile and a skills column.',
+		badge: 'Fifth',
+	},
+	{
+		id: 'lilac',
+		label: 'Lilac Card',
+		description: 'Rounded lilac sidebar with a circular photo and an experience timeline.',
+		badge: 'Sixth',
 	},
 	{
 		id: 'modern',

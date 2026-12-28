@@ -5,6 +5,11 @@ import type { ResumeData } from '@/types/resume';
 import { ClassicTemplate } from '@/components/resume/templates/classic-template';
 import { ModernTemplate } from '@/components/resume/templates/modern-template';
 import { ExecutiveTemplate } from '@/components/resume/templates/executive-template';
+import { CreativeTemplate } from '@/components/resume/templates/creative-template';
+import { TimelineTemplate } from '@/components/resume/templates/timeline-template';
+import { MinimalTemplate } from '@/components/resume/templates/minimal-template';
+import { LavenderTemplate } from '@/components/resume/templates/lavender-template';
+import { LilacTemplate } from '@/components/resume/templates/lilac-template';
 
 export function ResumePreview({
 	data,
@@ -23,10 +28,15 @@ export function ResumePreview({
 				height: '1123px',
 				minHeight: '1123px',
 				maxHeight: '1123px',
-				padding: data.template === 'modern' || data.template === 'executive' ? 0 : '36px 44px',
+				padding: data.template === 'classic' ? '36px 44px' : 0,
 			}}
 		>
 			{data.template === 'classic' && <ClassicTemplate data={data} />}
+			{data.template === 'creative' && <CreativeTemplate data={data} />}
+			{data.template === 'timeline' && <TimelineTemplate data={data} />}
+			{data.template === 'minimal' && <MinimalTemplate data={data} />}
+			{data.template === 'lavender' && <LavenderTemplate data={data} />}
+			{data.template === 'lilac' && <LilacTemplate data={data} />}
 			{data.template === 'modern' && <ModernTemplate data={data} />}
 			{data.template === 'executive' && <ExecutiveTemplate data={data} />}
 		</div>

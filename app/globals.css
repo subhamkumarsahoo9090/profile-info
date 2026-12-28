@@ -94,12 +94,127 @@
 	}
 }
 
+/* Keeps html2canvas text baselines aligned when exporting the resume PDF. */
+img[src^='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP'] {
+	display: inline-block !important;
+}
+
 .skill-bar {
 	@apply relative h-2 bg-muted rounded-full overflow-hidden;
 }
 
 .skill-progress {
-	@apply absolute top-0 left-0 h-full bg-primary rounded-full transition-all duration-1000;
+	@apply absolute top-0 left-0 h-full bg-primary rounded-full;
+	transform-origin: left center;
+	animation: skillGrow 0.8s ease-out var(--reveal-delay, 0s) both;
+}
+
+@keyframes skillGrow {
+	from {
+		transform: scaleX(0);
+	}
+
+	to {
+		transform: scaleX(1);
+	}
+}
+
+.reveal {
+	animation: reveal 0.5s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0s) both;
+}
+
+.reveal-up {
+	--reveal-from: translateY(24px);
+}
+
+.reveal-down {
+	--reveal-from: translateY(-24px);
+}
+
+.reveal-left {
+	--reveal-from: translateX(24px);
+}
+
+.reveal-right {
+	--reveal-from: translateX(-24px);
+}
+
+.reveal-scale {
+	--reveal-from: scale(0.96);
+}
+
+@keyframes reveal {
+	from {
+		opacity: 0;
+		transform: var(--reveal-from);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.reveal-on-scroll.reveal,
+.reveal-on-scroll .reveal,
+.reveal-on-scroll .skill-progress {
+	animation: none;
+}
+
+@supports (animation-timeline: view()) {
+	.reveal-on-scroll.reveal,
+	.reveal-on-scroll .reveal {
+		animation: reveal linear both;
+		animation-timeline: view();
+		animation-range: entry 0% entry 70%;
+	}
+
+	.reveal-on-scroll .skill-progress {
+		animation: skillGrow linear both;
+		animation-timeline: view();
+		animation-range: entry 0% cover 25%;
+	}
+}
+
+.nav-enter {
+	animation: navEnter 0.4s ease-out both;
+}
+
+@keyframes navEnter {
+	from {
+		transform: translateY(-100%);
+	}
+
+	to {
+		transform: none;
+	}
+}
+
+.music-bar {
+	transform-origin: bottom;
+	animation: musicBar 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes musicBar {
+	from {
+		transform: scaleY(0.3);
+	}
+
+	to {
+		transform: scaleY(1);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.music-bar,
+	.reveal,
+	.reveal-on-scroll.reveal,
+	.reveal-on-scroll .reveal,
+	.skill-progress,
+	.reveal-on-scroll .skill-progress,
+	.nav-enter {
+		animation: none;
+	}
 }
 
 /* Three.js canvas */

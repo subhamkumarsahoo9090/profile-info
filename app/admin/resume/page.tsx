@@ -6,6 +6,7 @@ import Link from 'next/link';
 import {
 	ArrowLeft,
 	Download,
+	ImagePlus,
 	Plus,
 	RefreshCw,
 	Save,
@@ -107,8 +108,31 @@ export default function AdminResumePage() {
 
 	function resetToDefault() {
 		if (!confirm('Reset form to default resume content from your PDF?')) return;
-		setData({ ...defaultResume, template: data.template });
+		setData({ ...defaultResume, template: data.template, photo: data.photo });
 		toast.message('Reset to default content');
+	}
+
+	function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+		const file = e.target.files?.[0];
+		e.target.value = '';
+		if (!file) return;
+		const url = URL.createObjectURL(file);
+		const img = new Image();
+		img.onload = () => {
+			const side = Math.min(img.width, img.height);
+			const canvas = document.createElement('canvas');
+			canvas.width = canvas.height = 480;
+			canvas
+				.getContext('2d')
+				?.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 480, 480);
+			update('photo', canvas.toDataURL('image/jpeg', 0.85));
+			URL.revokeObjectURL(url);
+		};
+		img.onerror = () => {
+			URL.revokeObjectURL(url);
+			toast.error('Could not read that image');
+		};
+		img.src = url;
 	}
 
 	if (!ready) {
@@ -158,7 +182,9 @@ export default function AdminResumePage() {
 				<div className="space-y-4 xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto pr-1">
 					<Card className="bg-white/5 border-white/10 text-white">
 						<CardHeader className="pb-3">
-							<CardTitle className="text-base">Choose Template (3 styles)</CardTitle>
+							<CardTitle className="text-base">
+								Choose Template ({TEMPLATE_OPTIONS.length} styles)
+							</CardTitle>
 						</CardHeader>
 						<CardContent className="grid gap-2">
 							{TEMPLATE_OPTIONS.map((opt) => (
@@ -172,12 +198,71 @@ export default function AdminResumePage() {
 											: 'border-white/10 bg-black/20 hover:border-white/25'
 									}`}
 								>
-									<p className="font-semibold text-sm">{opt.label}</p>
+									<p className="flex items-center gap-2 font-semibold text-sm">
+										{opt.label}
+										{opt.badge && (
+											<span
+												className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+													opt.id === 'classic'
+														? 'bg-sky-500/20 text-sky-300'
+														: opt.id === 'creative'
+															? 'bg-amber-400/20 text-amber-300'
+															: opt.id === 'timeline'
+																? 'bg-teal-400/20 text-teal-300'
+																: opt.id === 'lavender' || opt.id === 'lilac'
+																	? 'bg-purple-400/20 text-purple-300'
+																	: 'bg-indigo-400/20 text-indigo-300'
+												}`}
+											>
+												{opt.badge}
+											</span>
+										)}
+									</p>
 									<p className="text-xs text-slate-300 mt-0.5">{opt.description}</p>
 								</button>
 							))}
 						</CardContent>
 					</Card>
+
+					{['creative', 'timeline', 'minimal', 'lilac'].includes(data.template) && (
+						<EditorCard title="Profile Photo">
+							<div className="flex items-center gap-3">
+								<div
+									className={`h-16 w-16 shrink-0 overflow-hidden border-4 ${
+										data.template === 'creative'
+											? 'rounded-full border-[#333] bg-[#FFC04D]'
+											: data.template === 'minimal'
+												? 'rounded-lg border-[#C9DCF0] bg-[#C9DCF0]'
+												: 'rounded-full border-[#2F6079] bg-[#E8EFF3]'
+									}`}
+								>
+									{data.photo && (
+										// eslint-disable-next-line @next/next/no-img-element
+										<img src={data.photo} alt="Profile" className="h-full w-full object-cover" />
+									)}
+								</div>
+								<div className="flex flex-wrap gap-2">
+									<Button size="sm" variant="outline" asChild>
+										<label className="cursor-pointer">
+											<ImagePlus className="h-4 w-4 mr-2" />
+											Upload Photo
+											<input
+												type="file"
+												accept="image/*"
+												className="sr-only"
+												onChange={handlePhotoUpload}
+											/>
+										</label>
+									</Button>
+									{data.photo && (
+										<Button size="sm" variant="ghost" onClick={() => update('photo', '')}>
+											Remove
+										</Button>
+									)}
+								</div>
+							</div>
+						</EditorCard>
+					)}
 
 					<EditorCard title="Header / Contact">
 						<Field
@@ -275,6 +360,31 @@ export default function AdminResumePage() {
 										update('skillGroups', next);
 									}}
 								/>
+								{['creative', 'timeline', 'lavender', 'lilac'].includes(data.template) && (
+									<div className="space-y-1.5">
+										<Label className="text-slate-300">Rating (optional)</Label>
+										<div className="flex items-center gap-1.5">
+											{[1, 2, 3, 4, 5].map((level) => (
+												<button
+													key={level}
+													type="button"
+													aria-label={`Rate ${group.category} ${level} of 5`}
+													onClick={() => {
+														const next = [...data.skillGroups];
+														next[index] = {
+															...group,
+															level: group.level === level ? 0 : level,
+														};
+														update('skillGroups', next);
+													}}
+													className={`h-4 w-4 rounded-full ${
+														level <= (group.level || 0) ? 'bg-[#E9B949]' : 'bg-white/20'
+													}`}
+												/>
+											))}
+										</div>
+									</div>
+								)}
 							</div>
 						))}
 					</EditorCard>
@@ -465,10 +575,28 @@ export default function AdminResumePage() {
 				</div>
 
 				<div className="overflow-x-auto pb-8">
-					<p className="text-sm text-slate-300 mb-3">
-						Live preview — template:{' '}
-						<span className="text-sky-300 font-medium capitalize">{data.template}</span>
-					</p>
+					<div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+						<p className="text-sm text-slate-300">
+							Live preview — template:{' '}
+							<span className="text-sky-300 font-medium capitalize">{data.template}</span>
+						</p>
+						<div className="flex flex-wrap rounded-lg border border-white/10 bg-white/5 p-1">
+							{TEMPLATE_OPTIONS.filter((opt) => opt.badge).map((opt) => (
+								<button
+									key={opt.id}
+									type="button"
+									onClick={() => setTemplate(opt.id)}
+									className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+										data.template === opt.id
+											? 'bg-sky-500 text-white'
+											: 'text-slate-300 hover:text-white'
+									}`}
+								>
+									{opt.badge} Design
+								</button>
+							))}
+						</div>
+					</div>
 					<div className="origin-top-left scale-[0.55] sm:scale-[0.7] lg:scale-[0.85] xl:scale-100 w-fit pointer-events-none">
 						<ResumePreview data={data} />
 					</div>

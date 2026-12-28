@@ -5,7 +5,7 @@ const ResumeSchema = new Schema<ResumeData>(
 	{
 		template: {
 			type: String,
-			enum: ['classic', 'modern', 'executive'],
+			enum: ['classic', 'creative', 'timeline', 'minimal', 'lavender', 'lilac', 'modern', 'executive'],
 			default: 'classic',
 		},
 		name: { type: String, required: true },
@@ -14,11 +14,13 @@ const ResumeSchema = new Schema<ResumeData>(
 		phone: { type: String, default: '' },
 		email: { type: String, default: '' },
 		website: { type: String, default: '' },
+		photo: { type: String, default: '' },
 		summary: { type: String, default: '' },
 		skillGroups: [
 			{
 				category: String,
 				items: String,
+				level: Number,
 			},
 		],
 		experiences: [

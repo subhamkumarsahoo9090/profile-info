@@ -2,16 +2,23 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 
-import { ThemeProvider } from '@/components/theme-provider';
 import { SiteShell } from '@/components/layout/site-shell';
-import { Toaster } from '@/components/ui/sonner';
+import { Footer } from '@/components/layout/footer';
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ['latin'], display: 'swap' });
 
 export const metadata: Metadata = {
 	title: 'subham.dev | Subham Kumar Sahoo',
 	description:
 		'Senior Full-Stack Developer | MERN | React Native | Next.js | TypeScript',
+	icons: {
+		icon: [
+			{ url: '/favicon.ico', sizes: 'any' },
+			{ url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+			{ url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+		],
+		apple: { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+	},
 };
 
 export default function RootLayout({
@@ -20,19 +27,12 @@ export default function RootLayout({
 	children: React.ReactNode;
 }) {
 	return (
-		<html lang="en" suppressHydrationWarning>
+		<html lang="en" className="dark" style={{ colorScheme: 'dark' }}>
 			<head>
-				<link
-					rel="shortcut icon"
-					href="https://cdn-icons-png.freepik.com/256/12539/12539811.png"
-					type="image/x-icon"
-				/>
+				<link rel="preconnect" href="https://images.pexels.com" />
 			</head>
 			<body className={inter.className}>
-				<ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
-					<SiteShell>{children}</SiteShell>
-					<Toaster />
-				</ThemeProvider>
+				<SiteShell footer={<Footer />}>{children}</SiteShell>
 			</body>
 		</html>
 	);

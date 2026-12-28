@@ -1,12 +1,4 @@
-import { connectDB } from '@/lib/db';
-import { Project } from '@/models/Project';
-import { Experience } from '@/models/Experience';
-import { Education } from '@/models/Education';
-import { Skill } from '@/models/Skill';
-import { Certificate } from '@/models/Certificate';
-import { BlogPost } from '@/models/BlogPost';
-import { Profile } from '@/models/Profile';
-import { Resume } from '@/models/Resume';
+import { revalidatePath } from 'next/cache';
 import {
 	createLocal,
 	deleteLocal,
@@ -29,81 +21,97 @@ import {
 } from '@/lib/seed-data';
 import { defaultResume } from '@/lib/resume-defaults';
 
-type Collection = 'projects' | 'experiences' | 'education' | 'skills' | 'certificates' | 'blogs';
+export type Collection = 'projects' | 'experiences' | 'education' | 'skills' | 'certificates' | 'blogs';
 
-const modelMap = {
-	projects: Project,
-	experiences: Experience,
-	education: Education,
-	skills: Skill,
-	certificates: Certificate,
-	blogs: BlogPost,
-} as const;
+type Mongo = typeof import('@/lib/mongo-models');
 
-let mongoState: { ok: boolean; checkedAt: number } | null = null;
+const seedMap: Record<Collection, unknown[]> = {
+	projects: seedProjects,
+	experiences: seedExperiences,
+	education: seedEducation,
+	skills: seedSkills,
+	certificates: seedCertificates,
+	blogs: seedBlogPosts,
+};
+
 const MONGO_TTL_MS = 60_000;
+const MONGO_TIMEOUT_MS = 2500;
 
-async function mongoAvailable() {
-	const now = Date.now();
-	if (mongoState && now - mongoState.checkedAt < MONGO_TTL_MS) {
-		return mongoState.ok;
-	}
+type MongoState = { failedAt: number; pending: Promise<Mongo | null> | null };
+const globalMongo = globalThis as typeof globalThis & { __mongoState?: MongoState };
+const state: MongoState = (globalMongo.__mongoState ??= { failedAt: 0, pending: null });
 
+function markMongoDown() {
+	state.failedAt = Date.now();
+}
+
+async function connectMongo(): Promise<Mongo | null> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
 	try {
+		const mongo = await import('@/lib/mongo-models');
 		await Promise.race([
-			connectDB(),
-			new Promise((_, reject) =>
-				setTimeout(() => reject(new Error('Mongo timeout')), 4000)
-			),
+			mongo.connectDB(),
+			new Promise((_, reject) => {
+				timer = setTimeout(() => reject(new Error('Mongo timeout')), MONGO_TIMEOUT_MS);
+			}),
 		]);
-		mongoState = { ok: true, checkedAt: now };
-		return true;
+		state.failedAt = 0;
+		return mongo;
 	} catch {
-		mongoState = { ok: false, checkedAt: now };
-		return false;
+		markMongoDown();
+		return null;
+	} finally {
+		clearTimeout(timer);
 	}
 }
 
+async function getMongo(): Promise<Mongo | null> {
+	if (!process.env.MONGODB_URI?.trim()) return null;
+	if (state.failedAt && Date.now() - state.failedAt < MONGO_TTL_MS) return null;
+	if (!state.pending) {
+		state.pending = connectMongo().finally(() => {
+			state.pending = null;
+		});
+	}
+	return state.pending;
+}
+
+function revalidateSite() {
+	revalidatePath('/', 'layout');
+}
+
 export async function listItems(collection: Collection) {
-	if (await mongoAvailable()) {
+	const mongo = await getMongo();
+	if (mongo) {
 		try {
-			const ModelRef = modelMap[collection];
-			const count = await ModelRef.countDocuments();
-			if (count === 0) {
-				const seed =
-					collection === 'projects'
-						? seedProjects
-						: collection === 'experiences'
-							? seedExperiences
-							: collection === 'education'
-								? seedEducation
-								: collection === 'skills'
-									? seedSkills
-									: collection === 'certificates'
-										? seedCertificates
-										: seedBlogPosts;
-				await ModelRef.insertMany(seed);
-			}
+			const ModelRef = mongo.modelMap[collection];
+			const items = await ModelRef.find().sort({ order: 1 }).lean();
+			if (items.length > 0) return items;
+			await ModelRef.insertMany(seedMap[collection]);
 			return await ModelRef.find().sort({ order: 1 }).lean();
 		} catch (error) {
 			console.error('mongo list failed, using local store', error);
-			mongoState = { ok: false, checkedAt: Date.now() };
+			markMongoDown();
 		}
 	}
 	return listLocal(collection);
 }
 
 export async function createItem(collection: Collection, body: Record<string, unknown>) {
-	if (await mongoAvailable()) {
+	const mongo = await getMongo();
+	if (mongo) {
 		try {
-			const created = await modelMap[collection].create(body);
+			const created = await mongo.modelMap[collection].create(body);
+			revalidateSite();
 			return created.toObject();
 		} catch (error) {
 			console.error('mongo create failed, using local store', error);
-			mongoState = { ok: false, checkedAt: Date.now() };
+			markMongoDown();
 		}
 	}
-	return createLocal(collection, body);
+	const created = await createLocal(collection, body);
+	revalidateSite();
+	return created;
 }
 
 export async function updateItem(
@@ -111,90 +119,121 @@ export async function updateItem(
 	id: string,
 	body: Record<string, unknown>
 ) {
-	if (await mongoAvailable()) {
+	const mongo = await getMongo();
+	if (mongo) {
 		try {
-			const updated = await modelMap[collection].findByIdAndUpdate(id, body, {
+			const updated = await mongo.modelMap[collection].findByIdAndUpdate(id, body, {
 				new: true,
 			});
-			if (updated) return updated.toObject();
+			if (updated) {
+				revalidateSite();
+				return updated.toObject();
+			}
 		} catch (error) {
 			console.error('mongo update failed, using local store', error);
-			mongoState = { ok: false, checkedAt: Date.now() };
+			markMongoDown();
 		}
 	}
-	return updateLocal(collection, id, body);
+	const updated = await updateLocal(collection, id, body);
+	revalidateSite();
+	return updated;
 }
 
 export async function deleteItem(collection: Collection, id: string) {
-	if (await mongoAvailable()) {
+	const mongo = await getMongo();
+	if (mongo) {
 		try {
-			const deleted = await modelMap[collection].findByIdAndDelete(id);
-			if (deleted) return true;
+			const deleted = await mongo.modelMap[collection].findByIdAndDelete(id);
+			if (deleted) {
+				revalidateSite();
+				return true;
+			}
 		} catch (error) {
 			console.error('mongo delete failed, using local store', error);
-			mongoState = { ok: false, checkedAt: Date.now() };
+			markMongoDown();
 		}
 	}
-	return deleteLocal(collection, id);
+	const deleted = await deleteLocal(collection, id);
+	revalidateSite();
+	return deleted;
+}
+
+const legacyLinks: Record<'github' | 'linkedin' | 'naukri', string[]> = {
+	github: ['https://github.com/', 'https://github.com/subhamkumarsahoo9090'],
+	linkedin: ['https://linkedin.com/in/'],
+	naukri: ['https://www.naukri.com/'],
+};
+
+// Replace outdated placeholder links still stored in the database.
+function withCurrentLinks<T extends { links?: Record<string, string | undefined> }>(profile: T): T {
+	const links = { ...profile.links };
+	for (const key of Object.keys(legacyLinks) as (keyof typeof legacyLinks)[]) {
+		const value = links[key];
+		if (value === undefined || legacyLinks[key].includes(value)) links[key] = seedProfile.links[key];
+	}
+	return { ...profile, links };
 }
 
 export async function getProfile() {
-	if (await mongoAvailable()) {
+	const mongo = await getMongo();
+	if (mongo) {
 		try {
-			let profile = await Profile.findOne();
-			if (!profile) {
-				profile = await Profile.create(seedProfile);
-			}
-			return profile.toObject();
+			const profile = await mongo.Profile.findOne().lean();
+			if (profile) return withCurrentLinks(profile);
+			return (await mongo.Profile.create(seedProfile)).toObject();
 		} catch (error) {
 			console.error('mongo profile failed, using local store', error);
-			mongoState = { ok: false, checkedAt: Date.now() };
+			markMongoDown();
 		}
 	}
-	return getLocalProfile();
+	return withCurrentLinks(await getLocalProfile());
 }
 
 export async function saveProfile(body: Record<string, unknown>) {
-	if (await mongoAvailable()) {
+	const mongo = await getMongo();
+	if (mongo) {
 		try {
-			let profile = await Profile.findOne();
+			let profile = await mongo.Profile.findOne();
 			if (!profile) {
-				profile = await Profile.create(body);
+				profile = await mongo.Profile.create(body);
 			} else {
 				Object.assign(profile, body);
 				await profile.save();
 			}
+			revalidateSite();
 			return profile.toObject();
 		} catch (error) {
 			console.error('mongo profile save failed, using local store', error);
-			mongoState = { ok: false, checkedAt: Date.now() };
+			markMongoDown();
 		}
 	}
-	return saveLocalProfile(body);
+	const profile = await saveLocalProfile(body);
+	revalidateSite();
+	return profile;
 }
 
 export async function getResume() {
-	if (await mongoAvailable()) {
+	const mongo = await getMongo();
+	if (mongo) {
 		try {
-			let resume = await Resume.findOne();
-			if (!resume) {
-				resume = await Resume.create(defaultResume);
-			}
-			return resume.toObject();
+			const resume = await mongo.Resume.findOne().lean();
+			if (resume) return resume;
+			return (await mongo.Resume.create(defaultResume)).toObject();
 		} catch (error) {
 			console.error('mongo resume failed, using local store', error);
-			mongoState = { ok: false, checkedAt: Date.now() };
+			markMongoDown();
 		}
 	}
 	return getLocalResume();
 }
 
 export async function saveResume(body: Record<string, unknown>) {
-	if (await mongoAvailable()) {
+	const mongo = await getMongo();
+	if (mongo) {
 		try {
-			let resume = await Resume.findOne();
+			let resume = await mongo.Resume.findOne();
 			if (!resume) {
-				resume = await Resume.create(body);
+				resume = await mongo.Resume.create(body);
 			} else {
 				Object.assign(resume, body);
 				await resume.save();
@@ -202,7 +241,7 @@ export async function saveResume(body: Record<string, unknown>) {
 			return resume.toObject();
 		} catch (error) {
 			console.error('mongo resume save failed, using local store', error);
-			mongoState = { ok: false, checkedAt: Date.now() };
+			markMongoDown();
 		}
 	}
 	return saveLocalResume(body);
@@ -210,32 +249,25 @@ export async function saveResume(body: Record<string, unknown>) {
 
 export async function reseedAll() {
 	const local = await resetLocalStore();
-	if (await mongoAvailable()) {
+	const mongo = await getMongo();
+	if (mongo) {
 		try {
+			const collections = Object.keys(seedMap) as Collection[];
 			await Promise.all([
-				Profile.deleteMany({}),
-				Resume.deleteMany({}),
-				Project.deleteMany({}),
-				Experience.deleteMany({}),
-				Education.deleteMany({}),
-				Skill.deleteMany({}),
-				Certificate.deleteMany({}),
-				BlogPost.deleteMany({}),
+				mongo.Profile.deleteMany({}),
+				mongo.Resume.deleteMany({}),
+				...collections.map((key) => mongo.modelMap[key].deleteMany({})),
 			]);
-			await Profile.create(seedProfile);
-			await Resume.create(defaultResume);
 			await Promise.all([
-				Project.insertMany(seedProjects),
-				Experience.insertMany(seedExperiences),
-				Education.insertMany(seedEducation),
-				Skill.insertMany(seedSkills),
-				Certificate.insertMany(seedCertificates),
-				BlogPost.insertMany(seedBlogPosts),
+				mongo.Profile.create(seedProfile),
+				mongo.Resume.create(defaultResume),
+				...collections.map((key) => mongo.modelMap[key].insertMany(seedMap[key])),
 			]);
 		} catch (error) {
 			console.error('mongo reseed failed, local store reset done', error);
-			mongoState = { ok: false, checkedAt: Date.now() };
+			markMongoDown();
 		}
 	}
+	revalidateSite();
 	return local;
 }

@@ -1,19 +1,17 @@
-'use client';
-
-import { motion } from 'framer-motion';
 import { FileDown, ExternalLink, Award } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
-import { certificates as fallbackCertificates } from '@/lib/constants';
-import { fadeIn, staggerContainer } from '@/lib/motion';
-import { useApiData } from '@/hooks/use-api-data';
+import { getPageItems } from '@/lib/page-data';
+import { motion, fadeIn, staggerContainer } from '@/lib/reveal';
 
-export default function CertificatesPage() {
-	const { data: certificates } = useApiData('/api/certificates', fallbackCertificates);
+export const revalidate = 300;
+
+export default async function CertificatesPage() {
+	const certificates = await getPageItems('certificates');
 
 	return (
-		<div className="py-16 md:py-24">
+		<div className="pb-20 pt-16 md:pb-28 md:pt-24">
 			<div className="container">
 				<motion.div variants={staggerContainer()} initial="hidden" animate="show">
 					<motion.div variants={fadeIn('down', 0.2)} className="text-center mb-12">

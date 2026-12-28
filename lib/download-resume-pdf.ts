@@ -9,8 +9,10 @@ export async function downloadResumePdf(
 	element: HTMLElement,
 	fileName = 'resume.pdf'
 ) {
-	const html2canvas = (await import('html2canvas')).default;
-	const { jsPDF } = await import('jspdf');
+	const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+		import('html2canvas'),
+		import('jspdf'),
+	]);
 
 	const attempts: Array<{ scale: number; quality: number }> = [
 		{ scale: 1.75, quality: 0.82 },

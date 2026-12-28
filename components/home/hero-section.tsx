@@ -1,52 +1,17 @@
-'use client';
-
-import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import { ArrowRight, FileDown } from 'lucide-react';
-import * as THREE from 'three';
-import NET from 'vanta/dist/vanta.net.min';
 
 import { Button } from '@/components/ui/button';
-import { fadeIn, staggerContainer } from '@/lib/motion';
-import { profile as fallbackProfile } from '@/lib/constants';
-import { useApiData } from '@/hooks/use-api-data';
+import { HeroBackground } from '@/components/home/hero-background';
+import { SectionBackdrop } from '@/components/home/section-backdrop';
+import { motion, fadeIn, staggerContainer } from '@/lib/reveal';
+import type { Profile } from '@/lib/constants';
 
-export function HeroSection() {
-	const [vantaEffect, setVantaEffect] = useState<any>(null);
-	const vantaRef = useRef<HTMLDivElement>(null);
-	const { data: profile } = useApiData('/api/profile', fallbackProfile);
-
-	useEffect(() => {
-		if (!vantaEffect && vantaRef.current) {
-			setVantaEffect(
-				NET({
-					el: vantaRef.current,
-					THREE: THREE,
-					mouseControls: true,
-					touchControls: true,
-					gyroControls: false,
-					minHeight: 200.0,
-					minWidth: 200.0,
-					scale: 0.8,
-					scaleMobile: 0.8,
-					color: 0xff3f81,
-					backgroundColor: 0x23153c,
-					points: 10.0,
-					maxDistance: 15.0,
-					spacing: 20.0,
-					showDots: false,
-				})
-			);
-		}
-		return () => {
-			if (vantaEffect) vantaEffect.destroy();
-		};
-	}, [vantaEffect]);
-
+export function HeroSection({ profile }: { profile: Profile }) {
 	return (
-		<section className="relative overflow-hidden">
-			<div ref={vantaRef} className="absolute inset-0 z-0 opacity-60" />
+		<section className="relative -mt-16 overflow-hidden pt-16">
+			<SectionBackdrop hero />
+			<HeroBackground />
 
 			<div className="container relative z-10 px-4 py-20 md:py-32 flex flex-col items-center justify-center min-h-[90vh]">
 				<motion.div
@@ -56,28 +21,28 @@ export function HeroSection() {
 					className="max-w-3xl mx-auto text-center"
 				>
 					<motion.h2
-						variants={fadeIn('up', 0.2)}
+						variants={fadeIn('up', 0)}
 						className="text-3xl md:text-4xl font-bold mb-4 text-primary"
 					>
 						{profile.headline}
 					</motion.h2>
 
 					<motion.h1
-						variants={fadeIn('up', 0.3)}
+						variants={fadeIn('up', 0.1)}
 						className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight"
 					>
 						<span className="text-gradient">{profile.name}</span>
 					</motion.h1>
 
 					<motion.p
-						variants={fadeIn('up', 0.5)}
+						variants={fadeIn('up', 0.2)}
 						className="mt-6 text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto"
 					>
 						{profile.tagline}
 					</motion.p>
 
 					<motion.div
-						variants={fadeIn('up', 0.7)}
+						variants={fadeIn('up', 0.3)}
 						className="mt-10 flex flex-wrap gap-4 justify-center"
 					>
 						<Button size="lg" asChild>
@@ -93,8 +58,6 @@ export function HeroSection() {
 					</motion.div>
 				</motion.div>
 			</div>
-
-			<div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent" />
 		</section>
 	);
 }

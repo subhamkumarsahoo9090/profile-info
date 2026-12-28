@@ -1,88 +1,139 @@
-'use client';
-
-import Image from 'next/image';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import { Briefcase, CheckCircle2, GraduationCap, Layers, MapPin, UserRound } from 'lucide-react';
 
+import Image from '@/components/ui/optimized-image';
 import { Button } from '@/components/ui/button';
-import { SectionHeader } from '@/components/ui/section-header';
-import { Card, CardContent } from '@/components/ui/card';
-import { fadeIn } from '@/lib/motion';
-import { profile as fallbackProfile } from '@/lib/constants';
-import { useApiData } from '@/hooks/use-api-data';
+import { SectionCta, SectionIntro } from '@/components/home/section-intro';
+import { SectionBackdrop } from '@/components/home/section-backdrop';
+import { motion, fadeIn } from '@/lib/reveal';
+import type { Profile } from '@/lib/constants';
 
-export function AboutPreview() {
-	const { data: profile } = useApiData('/api/profile', fallbackProfile);
+export function AboutPreview({ profile }: { profile: Profile }) {
+	const facts = [
+		{
+			icon: GraduationCap,
+			label: 'Education',
+			value: 'MCA · BPUT',
+			tone: 'border-primary/30 bg-primary/20 text-primary',
+		},
+		{
+			icon: Briefcase,
+			label: 'Experience',
+			value: '3+ Years',
+			tone: 'border-secondary/40 bg-secondary/20 text-violet-300',
+		},
+		{
+			icon: Layers,
+			label: 'Focus',
+			value: 'MERN · Mobile',
+			tone: 'border-accent/30 bg-accent/20 text-accent',
+		},
+		{
+			icon: MapPin,
+			label: 'Location',
+			value: profile.location,
+			tone: 'border-primary/30 bg-primary/20 text-primary',
+		},
+	];
+
+	const achievements = (profile.achievements || []).slice(0, 3);
 
 	return (
-		<section className="py-16 md:py-24">
-			<div className="container px-4">
-				<SectionHeader
-					title="About Me"
+		<section className="relative overflow-hidden py-16 md:py-24">
+			<SectionBackdrop />
+
+			<div className="container relative px-4">
+				<SectionIntro
+					icon={UserRound}
+					eyebrow="Who I am"
+					title="About"
+					highlight="Me"
 					description={profile.tagline}
 				/>
 
-				<div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-10">
-					<motion.div
-						variants={fadeIn('right', 0.3)}
-						initial="hidden"
-						whileInView="show"
-						viewport={{ once: true }}
-						className="relative h-[400px] rounded-lg overflow-hidden"
-					>
-						<Image
-							src={profile.image}
-							alt={profile.name}
-							fill
-							className="object-cover"
-							sizes="(max-width: 768px) 100vw, 50vw"
-						/>
-					</motion.div>
+				<div className="mx-auto mt-12 max-w-6xl rounded-[2rem] bg-gradient-to-br from-primary/40 via-white/10 to-secondary/40 p-px shadow-2xl shadow-black/40">
+					<div className="grid grid-cols-1 items-center gap-8 rounded-[calc(2rem-1px)] bg-background/70 bg-gradient-to-br from-primary/10 via-transparent to-secondary/10 p-4 backdrop-blur-xl sm:p-8 lg:grid-cols-2 lg:gap-12 lg:p-10">
+						<motion.div
+							variants={fadeIn('right', 0.2)}
+							initial="hidden"
+							whileInView="show"
+							viewport={{ once: true }}
+							className="mx-auto w-full max-w-xl"
+						>
+							<div className="group rounded-3xl bg-gradient-to-br from-primary/60 via-secondary/30 to-accent/50 p-px shadow-2xl shadow-primary/10">
+								<div className="relative h-[380px] overflow-hidden rounded-[calc(1.5rem-1px)] bg-card sm:h-[460px]">
+									<Image
+										src={profile.image}
+										alt={profile.name}
+										fill
+										className="object-cover transition-transform duration-700 group-hover:scale-105"
+										sizes="(max-width: 640px) 100vw, 576px"
+									/>
+									<div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
 
-					<motion.div
-						variants={fadeIn('left', 0.3)}
-						initial="hidden"
-						whileInView="show"
-						viewport={{ once: true }}
-						className="flex flex-col justify-center"
-					>
-						<h3 className="text-2xl font-bold mb-4">{profile.headline}</h3>
-						<p className="text-muted-foreground mb-6">{profile.summary}</p>
+									<div className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/10 bg-background/70 p-4 backdrop-blur-md">
+										<p className="text-lg font-bold">{profile.name}</p>
+										<p className="text-sm text-primary">{profile.headline}</p>
+									</div>
+								</div>
+							</div>
+						</motion.div>
 
-						<div className="grid grid-cols-2 gap-4 mb-6">
-							<Card className="card-gradient">
-								<CardContent className="p-4">
-									<h4 className="font-semibold">Education</h4>
-									<p className="text-sm text-muted-foreground">MCA · BPUT</p>
-								</CardContent>
-							</Card>
-							<Card className="card-gradient">
-								<CardContent className="p-4">
-									<h4 className="font-semibold">Experience</h4>
-									<p className="text-sm text-muted-foreground">3+ Years</p>
-								</CardContent>
-							</Card>
-							<Card className="card-gradient">
-								<CardContent className="p-4">
-									<h4 className="font-semibold">Focus</h4>
-									<p className="text-sm text-muted-foreground">MERN · Mobile</p>
-								</CardContent>
-							</Card>
-							<Card className="card-gradient">
-								<CardContent className="p-4">
-									<h4 className="font-semibold">Location</h4>
-									<p className="text-sm text-muted-foreground">{profile.location}</p>
-								</CardContent>
-							</Card>
-						</div>
+						<motion.div
+							variants={fadeIn('left', 0.2)}
+							initial="hidden"
+							whileInView="show"
+							viewport={{ once: true }}
+							className="mx-auto w-full max-w-xl"
+						>
+							<h3 className="text-2xl font-bold tracking-tight">{profile.headline}</h3>
+							<p className="mt-4 leading-relaxed text-muted-foreground">{profile.summary}</p>
 
-						<Button asChild>
-							<Link href="/about">
-								Learn More <ArrowRight className="ml-2 h-4 w-4" />
-							</Link>
-						</Button>
-					</motion.div>
+							{achievements.length > 0 && (
+								<ul className="mt-5 space-y-2">
+									{achievements.map((item) => (
+										<li key={item} className="flex items-start gap-2.5 text-sm">
+											<CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+											{item}
+										</li>
+									))}
+								</ul>
+							)}
+
+							<div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
+								{facts.map(({ icon: Icon, label, value, tone }) => (
+									<div
+										key={label}
+										className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/20 hover:bg-white/[0.07]"
+									>
+										<span
+											className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${tone}`}
+										>
+											<Icon className="h-5 w-5" />
+										</span>
+										<div className="min-w-0">
+											<h4 className="text-xs uppercase tracking-wider text-muted-foreground">
+												{label}
+											</h4>
+											<p className="mt-0.5 text-sm font-semibold">{value}</p>
+										</div>
+									</div>
+								))}
+							</div>
+
+							<div className="mt-8 flex flex-wrap gap-3">
+								<SectionCta href="/about">Learn More</SectionCta>
+								<Button
+									asChild
+									size="lg"
+									variant="outline"
+									className="h-12 rounded-xl border-white/10 bg-white/[0.04] px-6 text-base hover:border-primary/50 hover:bg-primary/10 hover:text-primary"
+								>
+									<Link href="/contact">Hire Me</Link>
+								</Button>
+							</div>
+						</motion.div>
+					</div>
 				</div>
 			</div>
 		</section>
