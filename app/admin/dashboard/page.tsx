@@ -3,17 +3,38 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { FileText, LogOut, Plus, Pencil, Trash2, RefreshCw, Save } from 'lucide-react';
+import {
+	Award,
+	Briefcase,
+	FileText,
+	FolderKanban,
+	Globe,
+	GraduationCap,
+	LogOut,
+	Menu,
+	Newspaper,
+	Plus,
+	Pencil,
+	RefreshCw,
+	Save,
+	Trash2,
+	UserRound,
+	Users,
+	Wrench,
+	X,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import { ImageUploadField } from '@/components/admin/image-upload-field';
 import { ClientResumes } from '@/components/admin/client-resumes';
+import { SiteMemory } from '@/components/admin/site-memory';
 import { UsersTable } from '@/components/admin/users-table';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
 	Dialog,
@@ -33,12 +54,12 @@ import {
 type AnyItem = Record<string, any> & { _id?: string };
 
 const SECTIONS = [
-	{ key: 'projects', label: 'Projects', endpoint: '/api/projects' },
-	{ key: 'experiences', label: 'Experience', endpoint: '/api/experiences' },
-	{ key: 'education', label: 'Education', endpoint: '/api/education' },
-	{ key: 'skills', label: 'Skills', endpoint: '/api/skills' },
-	{ key: 'certificates', label: 'Certificates', endpoint: '/api/certificates' },
-	{ key: 'blogs', label: 'Blog', endpoint: '/api/blogs' },
+	{ key: 'projects', label: 'Projects', endpoint: '/api/projects', icon: FolderKanban },
+	{ key: 'experiences', label: 'Experience', endpoint: '/api/experiences', icon: Briefcase },
+	{ key: 'education', label: 'Education', endpoint: '/api/education', icon: GraduationCap },
+	{ key: 'skills', label: 'Skills', endpoint: '/api/skills', icon: Wrench },
+	{ key: 'certificates', label: 'Certificates', endpoint: '/api/certificates', icon: Award },
+	{ key: 'blogs', label: 'Blog', endpoint: '/api/blogs', icon: Newspaper },
 ] as const;
 
 const emptyForms: Record<string, AnyItem> = {
@@ -147,6 +168,7 @@ export default function AdminDashboardPage() {
 	const [ready, setReady] = useState(false);
 	const [isAdmin, setIsAdmin] = useState(false);
 	const [active, setActive] = useState<string>('projects');
+	const [sidebarOpen, setSidebarOpen] = useState(false);
 	const [items, setItems] = useState<Record<string, AnyItem[]>>({});
 	const [profile, setProfile] = useState<AnyItem>({});
 	const [open, setOpen] = useState(false);
@@ -306,16 +328,130 @@ export default function AdminDashboardPage() {
 	}
 
 	const list = items[active] || [];
+	const activeLabel =
+		active === 'profile'
+			? 'Profile'
+			: active === 'client-resumes'
+				? 'Client Resumes'
+				: active === 'users'
+					? 'Users'
+					: active === 'memory-links'
+						? 'Memory Links'
+						: SECTIONS.find((section) => section.key === active)?.label || 'Dashboard';
+
+	function selectTab(value: string) {
+		setActive(value);
+		setSidebarOpen(false);
+	}
 
 	return (
-		<div className="min-h-screen bg-[#0b1020] text-white">
-			<header className="border-b border-white/10 sticky top-0 z-20 bg-[#0b1020]/90 backdrop-blur">
-				<div className="container mx-auto px-4 h-16 flex items-center justify-between">
+		<Tabs
+			value={active}
+			onValueChange={selectTab}
+			orientation="vertical"
+			className="min-h-screen bg-[#0b1020] text-white lg:flex"
+		>
+			{sidebarOpen && (
+				<button
+					type="button"
+					aria-label="Close menu"
+					className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+					onClick={() => setSidebarOpen(false)}
+				/>
+			)}
+
+			<aside
+				className={cn(
+					'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-white/10 bg-[#0b1020] transition-transform lg:static lg:translate-x-0',
+					sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+				)}
+			>
+				<div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
 					<div>
 						<p className="text-xs uppercase tracking-[0.2em] text-sky-300">subham.dev</p>
 						<h1 className="text-lg font-semibold">{isAdmin ? 'Admin Dashboard' : 'Dashboard'}</h1>
 					</div>
-					<div className="flex items-center gap-2">
+					<Button
+						variant="ghost"
+						size="icon"
+						className="lg:hidden"
+						onClick={() => setSidebarOpen(false)}
+					>
+						<X className="h-4 w-4" />
+					</Button>
+				</div>
+
+				<TabsList className="flex h-auto flex-1 flex-col items-stretch justify-start gap-1 overflow-y-auto bg-transparent p-3">
+					{isAdmin && (
+						<>
+							<TabsTrigger
+								value="profile"
+								className="w-full justify-start gap-2 px-3 py-2 text-slate-300 data-[state=active]:bg-sky-500/15 data-[state=active]:text-white data-[state=active]:shadow-none"
+							>
+								<UserRound className="h-4 w-4" />
+								Profile
+							</TabsTrigger>
+							{SECTIONS.map((section) => {
+								const Icon = section.icon;
+								return (
+									<TabsTrigger
+										key={section.key}
+										value={section.key}
+										className="w-full justify-start gap-2 px-3 py-2 text-slate-300 data-[state=active]:bg-sky-500/15 data-[state=active]:text-white data-[state=active]:shadow-none"
+									>
+										<Icon className="h-4 w-4" />
+										{section.label}
+									</TabsTrigger>
+								);
+							})}
+						</>
+					)}
+					<TabsTrigger
+						value="client-resumes"
+						className="w-full justify-start gap-2 px-3 py-2 text-slate-300 data-[state=active]:bg-sky-500/15 data-[state=active]:text-white data-[state=active]:shadow-none"
+					>
+						<FileText className="h-4 w-4" />
+						Client Resumes
+					</TabsTrigger>
+					{isAdmin && (
+						<TabsTrigger
+							value="users"
+							className="w-full justify-start gap-2 px-3 py-2 text-slate-300 data-[state=active]:bg-sky-500/15 data-[state=active]:text-white data-[state=active]:shadow-none"
+						>
+							<Users className="h-4 w-4" />
+							Users
+						</TabsTrigger>
+					)}
+					{isAdmin && (
+						<TabsTrigger
+							value="memory-links"
+							className="w-full justify-start gap-2 px-3 py-2 text-slate-300 data-[state=active]:bg-sky-500/15 data-[state=active]:text-white data-[state=active]:shadow-none"
+						>
+							<Globe className="h-4 w-4" />
+							Memory Links
+						</TabsTrigger>
+					)}
+				</TabsList>
+			</aside>
+
+			<div className="flex min-w-0 flex-1 flex-col">
+			<header className="border-b border-white/10 sticky top-0 z-20 bg-[#0b1020]/90 backdrop-blur">
+				<div className="px-4 h-16 flex items-center justify-between gap-3">
+					<div className="flex items-center gap-2 min-w-0">
+						<Button
+							variant="outline"
+							size="icon"
+							className="lg:hidden shrink-0"
+							onClick={() => setSidebarOpen(true)}
+						>
+							<Menu className="h-4 w-4" />
+						</Button>
+						<div className="min-w-0">
+							<p className="text-xs uppercase tracking-[0.2em] text-sky-300 lg:hidden">subham.dev</p>
+							<h2 className="truncate text-lg font-semibold">{activeLabel}</h2>
+						</div>
+					</div>
+					<div className="flex flex-wrap items-center justify-end gap-2">
 						{isAdmin && (
 							<>
 								<Button size="sm" asChild>
@@ -344,35 +480,25 @@ export default function AdminDashboardPage() {
 				</div>
 			</header>
 
-			<main className="container mx-auto px-4 py-8">
-				<Tabs value={active} onValueChange={setActive}>
-					<TabsList className="flex flex-wrap h-auto gap-1 bg-white/5 p-1">
-						{isAdmin && (
-							<>
-								<TabsTrigger value="profile">Profile</TabsTrigger>
-								{SECTIONS.map((section) => (
-									<TabsTrigger key={section.key} value={section.key}>
-										{section.label}
-									</TabsTrigger>
-								))}
-							</>
-						)}
-						<TabsTrigger value="client-resumes">Client Resumes</TabsTrigger>
-						{isAdmin && <TabsTrigger value="users">Users</TabsTrigger>}
-					</TabsList>
-
-					<TabsContent value="client-resumes" className="mt-6">
+			<main className="flex-1 px-4 py-8 lg:px-8">
+					<TabsContent value="client-resumes" className="mt-0">
 						<ClientResumes />
 					</TabsContent>
 
 					{isAdmin && (
-						<TabsContent value="users" className="mt-6">
+						<TabsContent value="users" className="mt-0">
 							<UsersTable />
 						</TabsContent>
 					)}
 
 					{isAdmin && (
-					<TabsContent value="profile" className="mt-6">
+						<TabsContent value="memory-links" className="mt-0">
+							<SiteMemory />
+						</TabsContent>
+					)}
+
+					{isAdmin && (
+					<TabsContent value="profile" className="mt-0">
 						<Card className="bg-white/5 border-white/10 text-white">
 							<CardHeader>
 								<CardTitle>Profile / Hero Content</CardTitle>
@@ -477,7 +603,7 @@ export default function AdminDashboardPage() {
 					)}
 
 					{isAdmin && SECTIONS.map((section) => (
-						<TabsContent key={section.key} value={section.key} className="mt-6">
+						<TabsContent key={section.key} value={section.key} className="mt-0">
 							<div className="flex items-center justify-between mb-4">
 								<h2 className="text-xl font-semibold">{section.label}</h2>
 								<Button onClick={() => openCreate(section.key)}>
@@ -533,8 +659,8 @@ export default function AdminDashboardPage() {
 							</div>
 						</TabsContent>
 					))}
-				</Tabs>
 			</main>
+			</div>
 
 			<Dialog open={open} onOpenChange={setOpen}>
 				<DialogContent className="max-h-[90vh] overflow-y-auto bg-[#111827] text-white border-white/10">
@@ -649,7 +775,7 @@ export default function AdminDashboardPage() {
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
-		</div>
+		</Tabs>
 	);
 }
 

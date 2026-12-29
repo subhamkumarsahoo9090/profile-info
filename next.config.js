@@ -15,7 +15,7 @@ const nextConfig = {
 	},
 	serverExternalPackages: ['mongoose'],
 	outputFileTracingIncludes: {
-		'/**': ['./data/portfolio.json', './data/.gitkeep'],
+		'/**': ['./data/portfolio.json', './data/site-memory.json', './data/.gitkeep'],
 	},
 	experimental: {
 		staleTimes: {

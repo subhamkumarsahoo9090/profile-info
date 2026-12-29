@@ -9,8 +9,9 @@ import { Profile } from '@/models/Profile';
 import { Resume, ClientResume } from '@/models/Resume';
 
 import { User } from '@/models/User';
+import { SiteMemory } from '@/models/SiteMemory';
 
-export { connectDB, Profile, Resume, ClientResume, User };
+export { connectDB, Profile, Resume, ClientResume, User, SiteMemory };
 
 export const modelMap = {
 	projects: Project,

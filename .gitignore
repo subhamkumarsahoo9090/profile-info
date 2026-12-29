@@ -35,6 +35,7 @@ yarn-error.log*
 /data/portfolio.json
 /data/client-resumes.json
 /data/users.json
+/data/site-memory.json
 
 # vercel
 .vercel
